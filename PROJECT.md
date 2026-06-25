@@ -172,12 +172,30 @@ Networking + пара экранов + навигация — этого дос�
       Деталь: эндпоинт `movie/{id}` (`@Path`), `MovieDetailDto`, `DetailViewModel`
       получает `movieId` через `SavedStateHandle`, экран с постером/слоганом/описанием.
       Проверено на эмуляторе: список с постерами → тап → деталь «Obsession» (★7.9). ✅
-- [ ] **Фаза 5 — отладка.** Logcat, breakpoints, lifecycle фрагментов, поворот
-      экрана, утечки View в `onDestroyView`.
+- [x] **Фаза 5 — отладка.** Через временные логи (`tag:LifeCycle`) на колбэках
+      разобрали жизненный цикл фрагмента в 4 сценариях (старт / тап→деталь / назад /
+      поворот) и увидели вживую в Logcat: **два времени жизни** — Fragment vs View
+      (`onCreate/onDestroy` ≠ `onCreateView/onDestroyView`); при уходе на деталь у
+      списка зовётся только `onDestroyView` (Fragment жив в back stack), при возврате —
+      `onCreateView`/`onViewCreated` без `onCreate`; поворот = полное пересоздание
+      (config change), но данные выживают, т.к. **ViewModel переживает config change**.
+      Выводы закреплены: код, трогающий View → в `onViewCreated`; `_binding = null` в
+      `onDestroyView` обязателен (иначе утечка мёртвой View-иерархии). Логи-леса убраны,
+      фрагменты вернули к чистому коду. ✅
 
 ## Текущий статус
 
-**Фаза 4 закрыта** — UI работает end-to-end на классическом View-based стеке.
+**Фаза 5 закрыта — проект завершён.** Прошли полный цикл: каркас → зависимости →
+Hilt → навигация → сеть/корутины → UI → отладка. Приложение работает end-to-end на
+классическом View-based стеке, разобрали жизненный цикл фрагментов на практике.
+
+В Фазе 5 также почистили тех-долг: убрали `HiltCheck`-лог и field-injection
+`@Inject okHttpClient` из `MainActivity` (наследие проверки графа с Фазы 1 — OkHttp
+давно живёт в графе через `NetworkModule`/репозиторий). `@AndroidEntryPoint` на
+`MainActivity` оставлен — он нужен для инъекции в дочерние фрагменты.
+
+<details>
+<summary>Детали Фазы 4 (UI)</summary>
 
 Слой состояния: `MoviesUiState.kt` / `DetailUiState.kt` — `sealed interface`
 (Loading/Success/Error), несут данные в `Success` (аналог enum c associated values).
@@ -203,12 +221,10 @@ repeatOnLifecycle(STARTED) { uiState.collect } }`; `MovieAdapter` (`ListAdapter`
 Проверено на эмуляторе: список с постерами → тап по фильму → деталь «Obsession» (★7.9,
 постер, слоган, overview).
 
-Следующий шаг — **Фаза 5: отладка** (Logcat, breakpoints, lifecycle фрагментов,
-поворот экрана, утечки View в `onDestroyView`).
+</details>
 
-> Технический долг (на Фазу 5):
-> - лог `HiltCheck` + `@Inject okHttpClient` в `MainActivity` — временная проверка
->   графа Hilt с Фазы 1, OkHttp теперь в графе/репозитории, можно чистить;
+> Остаточный тех-долг (необязательное, для возможных будущих упражнений):
+> - ~~лог `HiltCheck` + `@Inject okHttpClient` в `MainActivity`~~ — **сделано в Фазе 5**;
 > - состояния loading/empty на экране списка минимальны (текст в заголовке `listTitle`) —
 >   при желании довести `ProgressBar` + empty-view;
 > - `DetailFragment` при `Loading`/`Error` пишет текст в `detailTitle` без отдельного
