@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">android-first-app</string>
+    <string name="poster_description">Movie poster</string>
+</resources>
